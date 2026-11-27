@@ -38,6 +38,11 @@ services:
       - "traefik.http.routers.hermoza-www.tls.certresolver=letsencrypt"
       - "traefik.http.routers.hermoza-www.middlewares=hermoza-www-redirect"
       - "traefik.http.routers.hermoza-www.service=hermoza-web"
+      # tls=true olan router düz http isteğini karşılamaz: http://www için ayrı router gerekir
+      - "traefik.http.routers.hermoza-www-http.rule=Host(`www.hermoza.com.tr`)"
+      - "traefik.http.routers.hermoza-www-http.entrypoints=web"
+      - "traefik.http.routers.hermoza-www-http.middlewares=hermoza-www-redirect"
+      - "traefik.http.routers.hermoza-www-http.service=hermoza-web"
       - "traefik.http.middlewares.hermoza-www-redirect.redirectregex.regex=^https?://www\\.hermoza\\.com\\.tr/(.*)"
       - "traefik.http.middlewares.hermoza-www-redirect.redirectregex.replacement=https://hermoza.com.tr/$${1}"
       - "traefik.http.middlewares.hermoza-www-redirect.redirectregex.permanent=true"

@@ -3,7 +3,10 @@ import Link from "next/link";
 import { getSetting } from "@/lib/content";
 import { CookieReset } from "@/components/cookie-reset";
 
-export const metadata: Metadata = { title: "Çerez Politikası ve Aydınlatma Metni" };
+export const metadata: Metadata = {
+  title: "Çerez Politikası ve Aydınlatma Metni",
+  alternates: { canonical: "/cerez-politikasi" },
+};
 
 export default async function CookiePolicy() {
   const [general, contact] = await Promise.all([getSetting("general"), getSetting("contact")]);

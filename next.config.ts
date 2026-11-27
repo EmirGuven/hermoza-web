@@ -3,6 +3,18 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // Docker imajı için bağımsız (standalone) çıktı: node server.js ile çalışır
   output: "standalone",
+  // http -> https. CF-Visitor, ziyaretçinin Cloudflare'e hangi protokolle geldiğini söyler; sunucuya
+  // gelen protokole bakmadığı için Cloudflare SSL modu ne olursa olsun yönlendirme döngüsü olmaz.
+  async redirects() {
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "header", key: "cf-visitor", value: '.*"scheme":"http".*' }],
+        destination: "https://hermoza.com.tr/:path*",
+        permanent: true,
+      },
+    ];
+  },
   images: {
     // Küçültülmüş görseller 7 gün önbellekte kalır (varsayılan 4 saat). Panelden yüklenen dosyalar
     // aynı adın üzerine yazılmaz (yeni ad alır), bu yüzden uzun süre güvenli.
