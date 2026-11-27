@@ -41,10 +41,9 @@ export default async function CookiePolicy() {
 
       <h2 id="sohbet" className={h2}>Sitedeki sohbet</h2>
       <p>
-        Sohbete yazdığınız mesajlar, yanıt üretilebilmesi için yurt dışında bulunan yapay zekâ hizmet sağlayıcısı
-        OpenAI’a iletilir. Yazışma sitemizin veritabanına kaydedilmez; sekmeyi kapatana kadar tarayıcınızda tutulur.
-        Sohbetteki forma yazdığınız ad, iletişim bilgisi ve proje notu ise iletişim formundaki gibi kaydedilir.
-        Sohbete şifre, kimlik veya kart bilgisi yazmayın.
+        Sitedeki sohbet, hazır sorular soran otomatik bir asistandır. Yazışma sunucumuza gönderilmez; sekmeyi
+        kapatana kadar tarayıcınızda tutulur. Sohbetteki formu gönderirseniz ad, iletişim bilgisi ve sohbetteki
+        yanıtlarınızdan oluşan proje notu iletişim formundaki gibi kaydedilir.
       </p>
 
       <h2 className={h2}>Haklarınız</h2>

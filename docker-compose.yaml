@@ -55,10 +55,6 @@ services:
       HOSTNAME: "0.0.0.0"
       PORT: "3000"
       UPLOAD_DIR: /app/uploads
-      # Sitedeki sohbet asistanı. OPENAI_API_KEY boşsa sohbet sitede görünmez.
-      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-6-luna}
-      OPENAI_REASONING_EFFORT: ${OPENAI_REASONING_EFFORT:-none}
       SITE_URL: ${SITE_URL:-https://hermoza.com.tr}
       # Gizli bilgiler burada değil, proje kökündeki .env dosyasında tutulur (.env.example'a bakın)
       DATABASE_URL: ${DATABASE_URL}

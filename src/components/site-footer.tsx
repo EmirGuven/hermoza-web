@@ -100,7 +100,11 @@ export function SiteFooter({
           </span>
         </div>
       </footer>
-      <ChatWidget metaPixelId={process.env.META_PIXEL_ID} />
+      <ChatWidget
+        address={contact.address}
+        phone={contact.phone}
+        metaPixelId={process.env.META_PIXEL_ID}
+      />
       <CookieConsent
         newsletterPopup={general.newsletterPopup}
         clarityId={general.clarityId}

@@ -6,45 +6,43 @@ import { Check, MessageCircle, SendHorizontal, X } from "lucide-react";
 import { submitContact, type ActionState } from "@/app/admin/actions";
 import { trackAppointment } from "@/components/contact-form";
 import { hasConsent } from "@/components/cookie-consent";
+import { FORM_STEP, STEPS, initialBot, leadNote, reply, type BotState, type Info } from "@/lib/chat-bot";
 
 type Message = { role: "user" | "assistant"; content: string };
 
 const STORE = "hermoza_chat";
-const GREETING = "Merhaba, hoş geldiniz. Mutfak ya da evinizin başka bir bölümü için aklınızda bir şey mi var?";
 
-/** Sol alttaki sohbet. Konuşma sekme açık kaldıkça sayfalar arasında korunur (sessionStorage). */
-export function ChatWidget({ metaPixelId }: { metaPixelId?: string }) {
-  const [enabled, setEnabled] = useState(false);
+/** Sağ alttaki sohbet (hazır akışlı bot, lib/chat-bot.ts). Konuşma sekme açık kaldıkça korunur (sessionStorage). */
+export function ChatWidget({ metaPixelId, ...info }: Info & { metaPixelId?: string }) {
+  const [loaded, setLoaded] = useState(false);
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
+  const [bot, setBot] = useState<BotState>(initialBot);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
   /** null: form kapalı; metin: formdaki hazır "projeniz" notu */
   const [formNote, setFormNote] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const list = useRef<HTMLDivElement>(null);
 
+  // Kayıtlı konuşma ilk çizimden sonra yüklenir (sunucu HTML'iyle uyuşmazlık olmasın)
   useEffect(() => {
-    fetch("/api/chat")
-      .then((r) => r.json())
-      .then((d) => {
-        if (!d.enabled) return;
-        try {
-          const saved = JSON.parse(sessionStorage.getItem(STORE) || "null");
-          if (saved) {
-            setMessages(saved.messages ?? []);
-            setSent(Boolean(saved.sent));
-          }
-        } catch {}
-        setEnabled(true);
-      })
-      .catch(() => {});
+    queueMicrotask(() => {
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(STORE) || "null");
+        if (saved?.bot) {
+          setMessages(saved.messages);
+          setBot(saved.bot);
+          setSent(saved.sent);
+        }
+      } catch {}
+      setLoaded(true);
+    });
   }, []);
 
   useEffect(() => {
-    if (enabled) sessionStorage.setItem(STORE, JSON.stringify({ messages: messages.slice(-30), sent }));
-  }, [enabled, messages, sent]);
+    if (loaded) sessionStorage.setItem(STORE, JSON.stringify({ messages: messages.slice(-30), bot, sent }));
+  }, [loaded, messages, bot, sent]);
 
   // Sohbet açıkken bülten penceresi araya girmesin (cookie-consent.tsx bakar)
   useEffect(() => {
@@ -54,44 +52,33 @@ export function ChatWidget({ metaPixelId }: { metaPixelId?: string }) {
 
   useEffect(() => {
     list.current?.scrollTo({ top: list.current.scrollHeight, behavior: "smooth" });
-  }, [open, messages, busy, formNote, sent, error]);
+  }, [open, messages, busy, formNote, sent]);
 
-  async function send(e: React.FormEvent) {
-    e.preventDefault();
-    const content = text.trim();
+  async function send(value: string, chip = false) {
+    const content = value.trim();
     if (!content || busy) return;
-    const next: Message[] = [...messages, { role: "user", content }];
-    setMessages(next);
+    const turn = reply(bot, content, info, chip);
+    setMessages((m) => [...m, { role: "user", content }]);
     setText("");
-    setError("");
+    setBot(turn.state);
     setBusy(true);
-    try {
-      const res = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: next, page: location.pathname }),
-      });
-      if (!res.ok) throw new Error(String(res.status));
-      const data: { reply: string; form?: { note: string } } = await res.json();
-      // Yanıt anında düşmesin: uzunluğa göre kısa bir "yazıyor" süresi
-      await new Promise((r) => setTimeout(r, Math.min(1800, 300 + data.reply.length * 8)));
-      setMessages((m) => [...m, { role: "assistant", content: data.reply }]);
-      if (data.form && !sent) setFormNote(data.form.note);
-    } catch {
-      setError("Şu an yanıt veremedim. İsterseniz bilgilerinizi bırakın, ekibimiz size dönsün.");
-    } finally {
-      setBusy(false);
+    for (const line of turn.replies) {
+      // Cevap anında düşmesin: uzunluğa göre kısa bir "yazıyor" süresi
+      await new Promise((r) => setTimeout(r, Math.min(1600, 400 + line.length * 9)));
+      setMessages((m) => [...m, { role: "assistant", content: line }]);
     }
+    setBusy(false);
+    if (turn.openForm && !sent) setFormNote(leadNote(turn.state));
   }
 
-  if (!enabled) return null;
+  const chips = !busy && !sent && formNote === null && bot.step < FORM_STEP ? STEPS[bot.step].chips : [];
 
   if (!open)
     return (
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="fixed bottom-4 left-4 z-[60] flex items-center gap-2.5 rounded-full bg-forest px-5 py-3.5 text-sm font-normal text-white shadow-xl ring-1 ring-white/20 transition-colors hover:bg-forest-deep"
+        className="fixed bottom-4 right-4 z-[60] flex items-center gap-2.5 rounded-full bg-forest px-5 py-3.5 text-sm font-normal text-white shadow-xl ring-1 ring-white/20 transition-colors hover:bg-forest-deep"
       >
         <MessageCircle className="size-5" strokeWidth={1.5} />
         Bize yazın
@@ -105,12 +92,12 @@ export function ChatWidget({ metaPixelId }: { metaPixelId?: string }) {
       role="dialog"
       aria-label="Hermoza sohbet"
       onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
-      className="fixed inset-x-2 bottom-2 z-[75] flex h-[min(600px,calc(100svh-16px))] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-black/10 sm:left-4 sm:right-auto sm:bottom-4 sm:w-[380px]"
+      className="fixed inset-x-2 bottom-2 z-[75] flex h-[min(600px,calc(100svh-16px))] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-black/10 sm:left-auto sm:right-4 sm:bottom-4 sm:w-[380px]"
     >
       <header className="flex items-center justify-between bg-forest px-4 py-3 text-white">
         <div>
           <p className="text-sm font-medium tracking-wide">Hermoza</p>
-          <p className="text-[11px] text-white/65">Dijital asistan</p>
+          <p className="text-[11px] text-white/65">Otomatik asistan</p>
         </div>
         <button type="button" onClick={() => setOpen(false)} aria-label="Sohbeti kapat" className="p-1 text-white/70 hover:text-white">
           <X className="size-5" strokeWidth={1.5} />
@@ -119,7 +106,7 @@ export function ChatWidget({ metaPixelId }: { metaPixelId?: string }) {
 
       {/* data-clarity-mask: yazışma ve form Microsoft Clarity kayıtlarına girmez */}
       <div ref={list} data-clarity-mask="true" aria-live="polite" className="flex-1 space-y-3 overflow-y-auto overscroll-contain bg-neutral-50 p-4">
-        {[{ role: "assistant", content: GREETING } as Message, ...messages].map((m, i) => (
+        {[{ role: "assistant", content: STEPS[0].ask } as Message, ...messages].map((m, i) => (
           <div key={i} className={m.role === "user" ? "flex justify-end" : "flex"}>
             <p className={`${bubble} ${m.role === "user" ? "bg-forest text-white" : "bg-white text-ink ring-1 ring-black/5"}`}>{m.content}</p>
           </div>
@@ -133,32 +120,47 @@ export function ChatWidget({ metaPixelId }: { metaPixelId?: string }) {
             </p>
           </div>
         )}
-        {error && <p className="text-xs text-rust">{error}</p>}
+        {chips.length > 0 && (
+          <div className="flex flex-wrap justify-end gap-2">
+            {chips.map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => send(c, true)}
+                className="rounded-full border border-forest/30 bg-white px-3 py-1.5 text-xs text-forest transition-colors hover:bg-forest hover:text-white"
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+        )}
         {sent ? (
           <p className="flex gap-2 rounded-xl bg-white p-3 text-sm font-light text-forest ring-1 ring-forest/15">
             <Check className="mt-0.5 size-4 shrink-0" /> Bilgileriniz ekibimize ulaştı. En kısa sürede size dönüş yapacağız.
           </p>
-        ) : formNote !== null ? (
-          <LeadForm
-            note={formNote}
-            metaPixelId={metaPixelId}
-            onClose={() => setFormNote(null)}
-            onSent={() => {
-              setSent(true);
-              setFormNote(null);
-            }}
-          />
         ) : (
-          error && (
-            <button type="button" onClick={() => setFormNote("")} className="text-xs text-forest underline underline-offset-4">
-              Bilgilerimi bırakayım
-            </button>
+          formNote !== null && (
+            <LeadForm
+              note={formNote}
+              metaPixelId={metaPixelId}
+              onClose={() => setFormNote(null)}
+              onSent={() => {
+                setSent(true);
+                setFormNote(null);
+              }}
+            />
           )
         )}
       </div>
 
       <div className="border-t border-black/10 p-3">
-        <form onSubmit={send} className="flex items-center gap-2">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            send(text);
+          }}
+          className="flex items-center gap-2"
+        >
           <input
             autoFocus
             value={text}
@@ -174,11 +176,11 @@ export function ChatWidget({ metaPixelId }: { metaPixelId?: string }) {
           </button>
         </form>
         <div className="mt-2 flex justify-between gap-2 px-1 text-[10px] text-ink/50">
-          <Link href="/cerez-politikasi#sohbet" className="underline underline-offset-2">
-            Yazışmalar yapay zekâ ile işlenir
+          <Link href="/cerez-politikasi#sohbet" className="hover:text-forest">
+            Gizlilik
           </Link>
           {!sent && (
-            <button type="button" onClick={() => setFormNote((n) => n ?? "")} className="underline underline-offset-2">
+            <button type="button" onClick={() => setFormNote((n) => n ?? leadNote(bot))} className="hover:text-forest">
               Beni arayın
             </button>
           )}
@@ -241,7 +243,7 @@ function LeadForm({
       </button>
       <p className="text-[10px] leading-snug text-ink/50">
         Bilgileriniz yalnızca size dönüş yapmak için kullanılır.{" "}
-        <Link href="/cerez-politikasi" className="underline">
+        <Link href="/cerez-politikasi" className="hover:text-forest">
           Aydınlatma metni
         </Link>
       </p>
