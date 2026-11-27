@@ -39,6 +39,14 @@ export default async function CookiePolicy() {
         e-posta adresi, açık rızanıza dayanarak yenilik ve kampanya bilgilendirmesi göndermek amacıyla işlenir.
       </p>
 
+      <h2 id="sohbet" className={h2}>Sitedeki sohbet</h2>
+      <p>
+        Sohbete yazdığınız mesajlar, yanıt üretilebilmesi için yurt dışında bulunan yapay zekâ hizmet sağlayıcısı
+        OpenAI’a iletilir. Yazışma sitemizin veritabanına kaydedilmez; sekmeyi kapatana kadar tarayıcınızda tutulur.
+        Sohbetteki forma yazdığınız ad, iletişim bilgisi ve proje notu ise iletişim formundaki gibi kaydedilir.
+        Sohbete şifre, kimlik veya kart bilgisi yazmayın.
+      </p>
+
       <h2 className={h2}>Haklarınız</h2>
       <p>
         6698 sayılı KVKK’nın 11. maddesi kapsamındaki haklarınızı kullanmak, bülten aboneliğinizi sonlandırmak

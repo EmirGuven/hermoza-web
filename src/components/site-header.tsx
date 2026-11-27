@@ -139,7 +139,7 @@ export function SiteHeader({
                 <ul className="space-y-2 md:space-y-4">
                   {links.map((l, i) => (
                     <motion.li
-                      key={l.href + l.label}
+                      key={i}
                       initial={{ opacity: 0, y: 30 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: 0.3 + i * 0.07, duration: 0.8, ease: EASE }}

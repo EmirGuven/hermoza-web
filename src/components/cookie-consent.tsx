@@ -117,7 +117,8 @@ export function CookieConsent({ newsletterPopup, clarityId = "" }: { newsletterP
     // Sayfada 25 sn geçirince ya da sayfanın yarısına inince bir kez göster
     let shown = false;
     const show = () => {
-      if (shown) return;
+      // Ziyaretçi sohbetteyken araya girme
+      if (shown || document.documentElement.hasAttribute("data-chat-open")) return;
       shown = true;
       setPopup(true);
       writeCookie(NL_SEEN, "1", 60);

@@ -1,3 +1,4 @@
+import { ChatWidget } from "@/components/chat-widget";
 import { CookieConsent } from "@/components/cookie-consent";
 import { HermozaLogo } from "@/components/hermoza-logo";
 import { NewsletterForm } from "@/components/newsletter-form";
@@ -50,9 +51,10 @@ export function SiteFooter({
           </div>
           {general.footerLinks.length > 0 && (
             <div className="grid grid-cols-2 gap-x-16 gap-y-3 text-[11px] uppercase tracking-[0.3em] text-white/55">
-              {general.footerLinks.map((l) => (
+              {general.footerLinks.map((l, i) => (
                 <a
-                  key={l.href + l.label}
+                  // href + label birleştirme: anahtar sayfa kaynağına yazılıyor, Google "/iletisimİletişim"i adres sanıp 404 buldu
+                  key={i}
                   href={fix(l.href)}
                   {...(isExternal(l.href)
                     ? { target: "_blank", rel: "noopener noreferrer" }
@@ -98,6 +100,7 @@ export function SiteFooter({
           </span>
         </div>
       </footer>
+      <ChatWidget metaPixelId={process.env.META_PIXEL_ID} />
       <CookieConsent
         newsletterPopup={general.newsletterPopup}
         clarityId={general.clarityId}

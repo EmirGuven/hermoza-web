@@ -16,7 +16,7 @@ type MetaPixel = {
   version: string;
 };
 
-function trackAppointment(pixelId: string) {
+export function trackAppointment(pixelId: string) {
   const browser = window as Window & { fbq?: MetaPixel; _fbq?: MetaPixel };
   if (!browser.fbq) {
     const queue: unknown[][] = [];
