@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import { unlink } from "node:fs/promises";
 import { and, asc, eq, gt, ne, sql } from "drizzle-orm";
 import { updateTag } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import bcrypt from "bcryptjs";
@@ -472,6 +473,29 @@ export async function sendTestMail(key: string, to: string): Promise<ActionState
   return res.ok ? done(`Test maili ${addr} adresine gönderildi`) : fail(`Gönderilemedi: ${res.error}`);
 }
 
+/* ---------------- Spam koruması ---------------- */
+
+// ponytail: bellekte sayaç, tek konteyner için yeterli; yeniden başlayınca sıfırlanır
+const hits = new Map<string, number[]>();
+
+/** Aynı IP'den saatte en fazla `max` gönderim. Son X-Forwarded-For değeri Traefik'in eklediğidir. */
+async function tooMany(scope: string, max: number) {
+  const ip = (await headers()).get("x-forwarded-for")?.split(",").at(-1)?.trim() || "?";
+  const key = `${scope}:${ip}`;
+  const now = Date.now();
+  const list = (hits.get(key) ?? []).filter((t) => now - t < 3_600_000);
+  if (list.length >= max) return true;
+  hits.set(key, [...list, now]);
+  return false;
+}
+
+// Spamcılar ad/mesaj alanına bağlantı yazar; onay maili bunu başkasının kutusuna taşır
+const HAS_LINK = /https?:\/\/|www\.|[a-z0-9-]+\.[a-z]{2,}\//i;
+const NAME_HAS_DOMAIN = /[a-z0-9]\.[a-z]{2,}/i;
+
+/** Tüm siteden saatte bu kadardan fazla talep gelirse müşteriye onay maili durur (talep yine kaydedilir) */
+const CONFIRM_MAILS_PER_HOUR = 10;
+
 /* ---------------- Aboneler ---------------- */
 
 export async function deleteSubscriber(id: number) {
@@ -486,6 +510,7 @@ export async function subscribeNewsletter(_: ActionState, f: FormData): Promise<
   const source = str(f, "source") === "popup" ? "popup" : "footer";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail("Geçerli bir e-posta yazın");
   if (!bool(f, "consent")) return fail("Devam etmek için izin kutusunu işaretleyin");
+  if (await tooMany("bulten", 5)) return fail("Çok sık gönderim yapıldı, lütfen biraz bekleyin");
 
   const existing = await db.query.subscribers.findFirst({ where: eq(subscribers.email, email) });
   if (existing && !existing.unsubscribedAt) return done("Bu adres zaten bültenimize kayıtlı. Teşekkürler!");
@@ -519,12 +544,21 @@ export async function submitContact(_: ActionState, f: FormData): Promise<Action
   if (!name) return fail("Lütfen adınızı yazın");
   if (!email && !phone) return fail("Size ulaşabilmemiz için e-posta veya telefon gerekli");
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail("E-posta adresi geçersiz görünüyor");
+  if (HAS_LINK.test(name) || NAME_HAS_DOMAIN.test(name) || HAS_LINK.test(body))
+    return fail("Lütfen bağlantı (link) eklemeden yazın");
+  if (await tooMany("iletisim", 5)) return fail("Çok sık gönderim yapıldı, lütfen biraz bekleyin");
   // Aynı kişiden kısa sürede art arda gönderimi sınırla
   const recent = await db
     .select({ n: sql<number>`count(*)` })
     .from(messages)
     .where(and(eq(messages.email, email), gt(messages.createdAt, sql`now() - interval '1 minute'`)));
   if (email && Number(recent[0]?.n) > 2) return fail("Çok sık gönderim yapıldı, lütfen biraz bekleyin");
+
+  const lastHour = await db
+    .select({ n: sql<number>`count(*)` })
+    .from(messages)
+    .where(gt(messages.createdAt, sql`now() - interval '1 hour'`));
+  const confirm = email && Number(lastHour[0]?.n) < CONFIRM_MAILS_PER_HOUR;
 
   const [row] = await db.insert(messages).values({ name, email, phone, body }).returning();
 
@@ -540,12 +574,13 @@ export async function submitContact(_: ActionState, f: FormData): Promise<Action
     };
     await Promise.allSettled([
       sendTemplate({ key: "contact_admin", to: adminInbox(), vars, messageId: row.id, replyTo: email || undefined }),
-      email ? sendTemplate({ key: "contact_customer", to: email, vars, messageId: row.id }) : Promise.resolve(),
+      // Güvenlik: bu mail formdaki adrese gider, ziyaretçinin yazdığı hiçbir şey içine konmaz (spam taşınmasın)
+      confirm ? sendTemplate({ key: "contact_customer", to: email, vars: {}, messageId: row.id }) : Promise.resolve(),
     ]);
   });
 
   return {
-    ...done("Teşekkürler! Talebiniz alındı. Size bir onay e-postası gönderdik; en kısa sürede randevu için arayacağız."),
+    ...done(`Teşekkürler! Talebiniz alındı.${confirm ? " Size bir onay e-postası gönderdik;" : ""} En kısa sürede randevu için arayacağız.`),
     appointmentRecorded: true,
   };
 }

@@ -83,16 +83,12 @@ export const TEMPLATES: TemplateDef[] = [
     key: "contact_customer",
     title: "Müşteriye: Talebiniz alındı",
     description: "İletişim formunu dolduran kişiye hemen gönderilir (e-posta yazdıysa).",
-    vars: { ad: "Müşterinin adı", eposta: "Müşterinin e-postası", telefon: "Müşterinin telefonu", mesaj: "Yazdığı mesaj" },
+    vars: {},
     subject: "Talebinizi aldık — {{site_adi}}",
     html: layout(
-      `${h1("Merhaba {{ad}},")}
+      `${h1("Merhaba,")}
 ${p("Bize ulaştığınız için teşekkür ederiz. Talebiniz ekibimize iletildi; en geç <strong>48 saat</strong> içinde sizi arayarak keşif randevusu için uygun bir gün ve saat belirleyeceğiz.")}
 ${p("Randevu kesinleştiğinde tarih ve saati size ayrıca e-postayla bildireceğiz.")}
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0;background:#faf7f3;">
-${row("Mesajınız", "{{mesaj}}")}
-${row("Telefon", "{{telefon}}")}
-</table>
 ${p("Acil bir durum için bizi <a href=\"tel:{{firma_telefon}}\" style=\"color:#b34a25;\">{{firma_telefon}}</a> numarasından arayabilirsiniz.")}
 ${p("Sevgilerimizle,<br>{{site_adi}}")}`
     ),
