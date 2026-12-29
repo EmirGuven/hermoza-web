@@ -24,8 +24,9 @@ export function Hero({ video, title }: { video: VideoSet; title: string }) {
     return () => window.removeEventListener("load", start);
   }, [video]);
 
+  // Telefonda yükseklik genişliğe göre sınırlı: yatay videonun ortasındaki HERMOZA yazısı yanlardan kesilmesin
   return (
-    <section className="relative h-svh min-h-[560px] w-full overflow-hidden bg-forest-deep">
+    <section className="relative h-svh min-h-[560px] w-full max-md:h-[min(100svh,155vw)] max-md:min-h-0 overflow-hidden bg-forest-deep">
       {/* Sayfanın ana başlığı: görselde video var, arama motorları ve ekran okuyucular için metin */}
       <h1 className="sr-only">{title}</h1>
       {poster && (

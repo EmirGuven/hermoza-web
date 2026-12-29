@@ -90,7 +90,7 @@ export default async function BlogIndex() {
                     {featured.image && (
                       <Image
                         src={featured.image}
-                        alt=""
+                        alt={featured.title}
                         fill
                         priority
                         sizes="(min-width: 768px) 58vw, 100vw"

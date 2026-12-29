@@ -130,7 +130,7 @@ async function PostContent({ params, siteName }: { params: Props["params"]; site
         {/* Kapak */}
         <header className="relative flex min-h-[72svh] items-end overflow-hidden bg-forest text-white">
           {post.image && (
-            <Image src={post.image} alt="" fill priority sizes="100vw" className="object-cover" />
+            <Image src={post.image} alt={post.title} fill priority sizes="100vw" className="object-cover" />
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-forest-deep via-forest-deep/55 to-forest-deep/20" />
           <div className="relative mx-auto w-full max-w-4xl px-6 pb-16 pt-40 md:pb-20">

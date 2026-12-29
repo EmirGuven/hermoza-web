@@ -225,7 +225,7 @@ async function CollectionContent({ params, siteName }: { params: Props["params"]
           {next.image && (
             <Image
               src={next.image}
-              alt=""
+              alt={`${siteName} ${next.title}`}
               fill
               sizes="100vw"
               className="object-cover opacity-55 transition-all duration-[1.8s] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04] group-hover:opacity-75"

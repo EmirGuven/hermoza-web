@@ -102,7 +102,12 @@ export function ContactForm({ metaPixelId }: { metaPixelId?: string }) {
       {/* Bot tuzağı: gerçek kullanıcı görmez */}
       <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
       {state.error && <p className="text-sm text-rust">{state.error}</p>}
-      <Submit />
+      <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
+        <Submit />
+        <a href="/cerez-politikasi" className="text-xs text-ink/60 underline underline-offset-4 hover:text-rust">
+          Aydınlatma metni
+        </a>
+      </div>
     </form>
   );
 }

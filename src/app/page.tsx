@@ -214,7 +214,7 @@ export default async function Home() {
                         {j.image && (
                           <Image
                             src={j.image}
-                            alt=""
+                            alt={j.title}
                             fill
                             sizes="(min-width: 768px) 30vw, 100vw"
                             className="object-cover transition-transform duration-[1.2s] group-hover:scale-105"
@@ -242,7 +242,7 @@ export default async function Home() {
           <div className="mx-auto grid max-w-7xl gap-16 px-6 py-28 md:grid-cols-2 md:px-12 md:py-36">
             <div>
               <Eyebrow className="text-rust">{home.contact.eyebrow}</Eyebrow>
-              <h2 className="mb-8 max-w-md text-4xl font-extralight uppercase tracking-[0.15em] text-forest md:text-5xl">
+              <h2 className="mb-8 max-w-md text-3xl font-extralight uppercase tracking-[0.15em] text-forest sm:text-4xl md:text-5xl">
                 {home.contact.title}
               </h2>
               <p className="mb-12 max-w-md font-light text-ink/60">{home.contact.text}</p>

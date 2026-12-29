@@ -102,9 +102,9 @@ export function CookieConsent({ newsletterPopup, clarityId = "" }: { newsletterP
   // Onay vermiş ziyaretçide <head>'deki betik html'e data-consent koyar ve CSS pencereyi boyamadan gizler;
   // tarayıcıda çerez okununca pencere tamamen kaldırılır.
   const consent = useSyncExternalStore(consentStore.subscribe, consentStore.get, () => "");
-  // Ölçüm ve pazarlama varsayılan açık gelir; ziyaretçi kapatıp "Seçimimi kaydet" diyebilir
-  const [olcum, setOlcum] = useState(true);
-  const [pazarlama, setPazarlama] = useState(true);
+  // Ölçüm ve pazarlama kapalı gelir; ziyaretçi isterse açar (açık rıza)
+  const [olcum, setOlcum] = useState(false);
+  const [pazarlama, setPazarlama] = useState(false);
   const [popup, setPopup] = useState(false);
 
   // Ölçüm onayı verildiğinde (sayfa açılışında ya da pencereden) Clarity başlar
@@ -135,8 +135,8 @@ export function CookieConsent({ newsletterPopup, clarityId = "" }: { newsletterP
   }, [consent, newsletterPopup]);
 
   const selected = (): Category[] => [...(olcum ? ["olcum" as const] : []), ...(pazarlama ? ["pazarlama" as const] : [])];
-  // Yalnızca biri açıksa "Seçimimi kaydet", aksi halde "Tümünü reddet" gösterilir
-  const custom = olcum !== pazarlama;
+  // En az biri açıldıysa "Seçimimi kaydet", hiçbiri açılmadıysa "Tümünü reddet" gösterilir
+  const custom = olcum || pazarlama;
 
   return (
     <>

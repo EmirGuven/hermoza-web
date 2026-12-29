@@ -44,7 +44,8 @@ export async function POST(req: Request) {
       const inDb = onDisk
         ? true
         : !!(await db.query.media.findFirst({ columns: { id: true }, where: eq(media.path, rel) }));
-      if (!onDisk && !inDb) break;
+      // Kaydı duran ama dosyası kaybolan medya canlıda aynı adla geri yüklenir: sayfalardaki bağlantılar düzelir
+      if (!onDisk && (!inDb || process.env.NODE_ENV === "production")) break;
       rel = `${dir}/${base}-${i}${ext}`;
     }
     const full = resolveUpload(rel);
@@ -61,6 +62,7 @@ export async function POST(req: Request) {
       [row] = await db
         .insert(media)
         .values({ path: rel, kind, mime: mimeOf(rel), size: data.length, originalName: file.name })
+        .onConflictDoUpdate({ target: media.path, set: { kind, mime: mimeOf(rel), size: data.length, originalName: file.name } })
         .returning();
     } catch (e) {
       // Kayıt olmadıysa diskte sahipsiz dosya bırakma

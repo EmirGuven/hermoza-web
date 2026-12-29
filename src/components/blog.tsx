@@ -38,7 +38,7 @@ export function PostCard({ post, sizes = "(min-width: 768px) 30vw, 100vw" }: { p
           {post.image && (
             <Image
               src={post.image}
-              alt=""
+              alt={post.title}
               fill
               sizes={sizes}
               className="object-cover transition-transform duration-[1.2s] group-hover:scale-105"
