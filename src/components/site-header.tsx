@@ -53,11 +53,12 @@ export function SiteHeader({
   return (
     <>
       <header
+        // En üstte zemin yok: yazılar doğrudan videonun/kapağın üstünde, açık sahnede yalnızca harf gölgesiyle okunur.
         // Kaydırınca: mobilde beyaz zemin + koyu yeşil yazı/logo, masaüstünde koyu yeşil zemin + beyaz
         className={`fixed inset-x-0 top-0 z-50 grid grid-cols-[1fr_auto_1fr] items-center px-6 transition-[height,background-color,color,box-shadow] duration-500 md:px-12 ${
           scrolled
             ? "h-16 bg-white text-forest-deep shadow-[0_1px_0_rgb(21_58_52/0.08)] md:bg-forest-deep/85 md:text-white md:shadow-none md:backdrop-blur-md"
-            : "h-20 bg-black/10 text-white backdrop-blur-[2px]"
+            : "h-20 bg-transparent text-white [filter:drop-shadow(0_0_6px_rgb(0_0_0/0.45))]"
         }`}
       >
         <button
